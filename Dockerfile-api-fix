@@ -1,0 +1,3 @@
+FROM ghcr.io/jambonz/api-server:latest
+WORKDIR /opt/app
+RUN npm install request

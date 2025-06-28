@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<drachtio>
+    <!-- Minimale Logging-Konfiguration -->
+    <logging>
+        <console>true</console>
+        <loglevel>info</loglevel>
+    </logging>
+
+    <!-- Admin-Interface -->
+    <admin>
+        <host>0.0.0.0</host>
+        <port>9022</port>
+        <secret>cymru</secret>
+    </admin>
+
+    <!-- Basis SIP-Konfiguration -->
+    <sip>
+        <contacts>
+            <contact>sip:*:5060;transport=udp</contact>
+            <contact>sip:*:5060;transport=tcp</contact>
+        </contacts>
+    </sip>
+
+    <!-- Request-Handler -->
+    <request-handlers>
+        <request-handler sip-method="INVITE">http://sbc-call-router:4000</request-handler>
+    </request-handlers>
+</drachtio> 

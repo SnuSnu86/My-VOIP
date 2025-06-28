@@ -1,0 +1,237 @@
+version: '3'
+
+services:
+  mysql:
+    image: mysql:8.0
+    command: --default-authentication-plugin=mysql_native_password
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: JambonzR0ck$
+      MYSQL_DATABASE: jambones
+      MYSQL_USER: admin
+      MYSQL_PASSWORD: JambonzR0ck$
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./db-init.sql:/docker-entrypoint-initdb.d/db-init.sql
+    ports:
+      - "3307:3306"
+    networks:
+      - jambonz-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pJambonzR0ck$"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:alpine
+    restart: always
+    ports:
+      - "6380:6379"
+    networks:
+      - jambonz-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  nginx:
+    image: nginx:latest
+    restart: always
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+    ports:
+      - "8080:80"
+    depends_on:
+      - jambonz-webapp
+      - jambonz-api-server
+    networks:
+      - jambonz-network
+
+  drachtio:
+    image: drachtio/drachtio-server:latest
+    restart: always
+    environment:
+      DRACHTIO_ADMIN_SECRET: cymru
+      DRACHTIO_ADMIN_PORT: 9022
+      DRACHTIO_LOG_LEVEL: info
+    ports:
+      - "5060:5060/udp"
+      - "5060:5060/tcp"
+      - "9022:9022/tcp"
+    networks:
+      - jambonz-network
+    command: ["drachtio", "--loglevel", "info", "--port", "9022", "--secret", "cymru", "--stdout"]
+
+  rtpengine:
+    image: drachtio/rtpengine:latest
+    restart: always
+    networks:
+      - jambonz-network
+    ports:
+      - "22222:22222/udp"
+    cap_add:
+      - NET_ADMIN
+      - SYS_NICE
+    command: rtpengine --interface=127.0.0.1 --listen-ng=0.0.0.0:22222
+
+  jambonz-api-server:
+    image: jambonz-api-fixed
+    restart: always
+    environment:
+      NODE_ENV: production
+      JAMBONES_MYSQL_HOST: mysql
+      JAMBONES_MYSQL_USER: admin
+      JAMBONES_MYSQL_PASSWORD: JambonzR0ck$
+      JAMBONES_MYSQL_DATABASE: jambones
+      JAMBONES_MYSQL_CONNECTION_LIMIT: 10
+      JAMBONES_REDIS_HOST: redis
+      JAMBONES_REDIS_PORT: 6379
+      JAMBONES_LOGLEVEL: info
+      JAMBONE_API_VERSION: v1
+      JAMBONES_CLUSTER_ID: jb
+      ENCRYPTION_KEY: "jambonzR0ckjambonzR0ckjambonzR0ckjamb"
+      ENCRYPTION_SECRET: "jambonzR0ckjambonzR0ckjambonzR0ckjamb"
+      JWT_SECRET: "jambonzR0ckjambonzR0ckjambonzR0ckjamb"
+      JAMBONES_TIME_SERIES_HOST: "127.0.0.1"
+      HTTP_PORT: 3000
+      CORS_ORIGIN: "http://89.117.55.125:3001"
+      CORS_CREDENTIALS: "true"
+    ports:
+      - "3005:3000"
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - jambonz-network
+
+  jambonz-webapp:
+    image: ghcr.io/jambonz/webapp:latest
+    restart: always
+    environment:
+      REACT_APP_API_BASE_URL: http://89.117.55.125:3005/v1
+      HTTP_PORT: 3000
+    volumes:
+      - ./webapp-entrypoint.sh:/webapp-entrypoint.sh:ro
+    entrypoint: ["/webapp-entrypoint.sh"]
+    ports:
+      - "3001:3000"
+    depends_on:
+      - jambonz-api-server
+    networks:
+      - jambonz-network
+
+  sbc-call-router:
+    image: ghcr.io/jambonz/sbc-call-router:latest
+    restart: always
+    environment:
+      NODE_ENV: production
+      HTTP_PORT: 4000
+      JAMBONES_INBOUND_ROUTE: sbc-inbound:4002
+      JAMBONES_OUTBOUND_ROUTE: sbc-outbound:4003
+      JAMBONZ_TAGGED_INBOUND: 1
+      JAMBONES_NETWORK_CIDR: 0.0.0.0/0
+    ports:
+      - "4000:4000"
+    depends_on:
+      - drachtio
+    networks:
+      - jambonz-network
+
+  sbc-registrar:
+    image: ghcr.io/jambonz/sbc-registrar:latest
+    restart: always
+    environment:
+      NODE_ENV: production
+      HTTP_PORT: 4000
+      JAMBONES_LOGLEVEL: info
+      DRACHTIO_HOST: drachtio
+      DRACHTIO_PORT: 9022
+      DRACHTIO_SECRET: cymru
+      JAMBONES_MYSQL_HOST: mysql
+      JAMBONES_MYSQL_USER: admin
+      JAMBONES_MYSQL_PASSWORD: JambonzR0ck$
+      JAMBONES_MYSQL_DATABASE: jambones
+      JAMBONES_MYSQL_CONNECTION_LIMIT: 10
+      JAMBONES_REDIS_HOST: redis
+      JAMBONES_REDIS_PORT: 6379
+      JAMBONES_TIME_SERIES_HOST: "127.0.0.1"
+      JAMBONES_SBCS: "0.0.0.0/0"
+    ports:
+      - "4001:4000"
+    depends_on:
+      - drachtio
+      - mysql
+      - redis
+    networks:
+      - jambonz-network
+
+  sbc-outbound:
+    image: ghcr.io/jambonz/sbc-outbound:latest
+    restart: always
+    environment:
+      NODE_ENV: production
+      JAMBONES_LOGLEVEL: info
+      DRACHTIO_HOST: drachtio
+      DRACHTIO_PORT: 9022
+      DRACHTIO_SECRET: cymru
+      JAMBONES_RTPENGINES: rtpengine:22222
+      JAMBONES_MYSQL_HOST: mysql
+      JAMBONES_MYSQL_USER: admin
+      JAMBONES_MYSQL_PASSWORD: JambonzR0ck$
+      JAMBONES_MYSQL_DATABASE: jambones
+      JAMBONES_MYSQL_CONNECTION_LIMIT: 10
+      JAMBONES_REDIS_HOST: redis
+      JAMBONES_REDIS_PORT: 6379
+      JAMBONES_TIME_SERIES_HOST: "127.0.0.1"
+      JAMBONES_NETWORK_CIDR: 0.0.0.0/0
+      JAMBONES_SBCS: "0.0.0.0/0"
+    depends_on:
+      - drachtio
+      - rtpengine
+      - mysql
+      - redis
+    ports:
+      - "4003:4003"
+    networks:
+      - jambonz-network
+
+  sbc-inbound:
+    image: ghcr.io/jambonz/sbc-inbound:latest
+    restart: always
+    environment:
+      NODE_ENV: production
+      JAMBONES_LOGLEVEL: info
+      DRACHTIO_HOST: drachtio
+      DRACHTIO_PORT: 9022
+      DRACHTIO_SECRET: cymru
+      JAMBONES_RTPENGINES: rtpengine:22222
+      JAMBONES_MYSQL_HOST: mysql
+      JAMBONES_MYSQL_USER: admin
+      JAMBONES_MYSQL_PASSWORD: JambonzR0ck$
+      JAMBONES_MYSQL_DATABASE: jambones
+      JAMBONES_MYSQL_CONNECTION_LIMIT: 10
+      JAMBONES_REDIS_HOST: redis
+      JAMBONES_REDIS_PORT: 6379
+      JAMBONES_CLUSTER_ID: jb
+      JAMBONES_TIME_SERIES_HOST: "127.0.0.1"
+      JAMBONES_NETWORK_CIDR: 0.0.0.0/0
+      JAMBONES_SBCS: "0.0.0.0/0"
+    depends_on:
+      - drachtio
+      - rtpengine
+      - mysql
+      - redis
+    ports:
+      - "4002:4002"
+    networks:
+      - jambonz-network
+
+networks:
+  jambonz-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  redis_data: 
