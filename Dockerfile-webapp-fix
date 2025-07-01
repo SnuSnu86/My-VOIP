@@ -1,18 +1,12 @@
 FROM ghcr.io/jambonz/webapp:latest
 
-# Überschreibe die API-URL zur Build-Zeit
-ENV REACT_APP_API_BASE_URL=http://89.117.55.125:3005/v1
+# Setze die API-URL als Build-Argument und Umgebungsvariable
+ARG REACT_APP_API_BASE_URL=http://89.117.55.125:3005/v1
+ENV REACT_APP_API_BASE_URL=${REACT_APP_API_BASE_URL}
 
-# Kopiere ein einfaches Script um die Umgebungsvariable zur Laufzeit zu setzen
-COPY <<EOF /entrypoint-fix.sh
-#!/bin/sh
-# Setze die API-URL zur Laufzeit
-export REACT_APP_API_BASE_URL=http://89.117.55.125:3005/v1
+# Kopiere ein Startup-Skript für dynamische Konfiguration
+COPY webapp-entrypoint.sh /webapp-entrypoint.sh
+RUN chmod +x /webapp-entrypoint.sh
 
-# Starte den ursprünglichen Entrypoint
-exec /entrypoint.sh "\$@"
-EOF
-
-RUN chmod +x /entrypoint-fix.sh
-
-ENTRYPOINT ["/entrypoint-fix.sh"] 
+# Überschreibe den Standard-Entrypoint
+ENTRYPOINT ["/webapp-entrypoint.sh"] 

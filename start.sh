@@ -28,4 +28,12 @@ docker-compose exec -T mysql mysql -u root -pJambonzR0ck$ < db-init.sql
 
 echo "Jambonz Mini ist gestartet!"
 echo "Webinterface: http://$PUBLIC_IP:3001"
-echo "API-Server: http://$PUBLIC_IP:3000" 
+echo "API-Server: http://$PUBLIC_IP:3005"
+echo ""
+echo "Service-Ports:"
+echo "- SBC Call Router: http://$PUBLIC_IP:4000"
+echo "- SBC Registrar: http://$PUBLIC_IP:4001"
+echo "- SBC Inbound: http://$PUBLIC_IP:4002"
+echo "- SBC Outbound: http://$PUBLIC_IP:4003"
+echo "- SIP: $PUBLIC_IP:5060 (UDP/TCP)"
+echo "- Drachtio Admin: $PUBLIC_IP:9022" 

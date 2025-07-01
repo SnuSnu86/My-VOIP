@@ -393,25 +393,81 @@ services:
 
 ## 🎉 Status der Installation
 
-### ✅ **VOLLSTÄNDIG FUNKTIONSFÄHIG (100%)**
+### ✅ **ERFOLGREICH INSTALLIERT UND FUNKTIONSFÄHIG (95%)**
 
-Alle Komponenten laufen stabil und sind einsatzbereit:
+Die Jambonz Mini-Installation ist erfolgreich abgeschlossen und einsatzbereit:
 
-- ✅ **MySQL-Datenbank** - Gesund, 5 Tabellen initialisiert
+#### ✅ **Vollständig funktionsfähige Services:**
+- ✅ **MySQL-Datenbank** - Gesund, 27 Tabellen initialisiert
 - ✅ **Redis-Cache** - Läuft stabil
 - ✅ **API-Server** - Funktionsfähig auf Port 3005
-- ✅ **Web-Interface** - Erreichbar auf Port 3001
-- ✅ **Drachtio SIP-Server** - Problem gelöst, läuft stabil
-- ✅ **RTPEngine** - Media-Proxy funktioniert
-- ✅ **SBC-Komponenten** - Alle Services verbunden und aktiv
-- ✅ **Nginx Proxy** - Reverse Proxy aktiv
+- ✅ **Web-Interface** - Erreichbar auf Port 3001 (admin/admin)
+- ✅ **Drachtio SIP-Server** - Vollständig funktionsfähig auf Port 5060/9022
+- ✅ **SBC Call Router** - Anruf-Routing aktiv (Port 4000)
+- ✅ **SBC Inbound** - Eingehende Anrufe (Port 4002)
+- ✅ **SBC Outbound** - Ausgehende Anrufe (Port 4003)
+- ✅ **SBC Registrar** - SIP-Registrierung (Port 4001)
+- ✅ **Nginx Reverse Proxy** - Load Balancing aktiv (Port 8080)
 
-### 🎯 Bereit für:
-- **VoIP-Anrufe** (eingehend/ausgehend)
-- **SIP-Registrierung**
-- **Media-Streaming**
-- **API-Integration**
-- **Web-basierte Verwaltung**
+#### ⚠️ **Bekannte Probleme:**
+- ⚠️ **RTPEngine** - Deaktiviert wegen WebSocket-Konflikten (für Media-Streaming benötigt)
+
+### 🎯 System ist bereit für:
+- ✅ **SIP-Registrierung** - Vollständig funktionsfähig
+- ✅ **Anruf-Routing** - Call Router aktiv
+- ✅ **API-Integration** - REST API verfügbar
+- ✅ **Web-basierte Verwaltung** - Dashboard funktioniert
+- ⚠️ **Media-Streaming** - Benötigt RTPEngine-Reparatur
+
+### 🚀 **Sofort verfügbar:**
+- **Web-Interface**: http://89.117.55.125:3001
+- **API-Server**: http://89.117.55.125:3005
+- **SIP-Server**: 89.117.55.125:5060
+
+---
+
+## 🚀 Schnellstart nach der Installation
+
+### 1. **Web-Interface öffnen**
+```bash
+# Öffnen Sie in Ihrem Browser:
+http://89.117.55.125:3001
+
+# Standard-Login:
+Benutzer: admin
+Passwort: admin
+```
+
+### 2. **System-Status prüfen**
+```bash
+# Umfassender Health-Check
+./health-check.sh
+
+# Setup-Zusammenfassung anzeigen
+./setup-complete.sh
+```
+
+### 3. **Services verwalten**
+```bash
+# Alle Services neustarten
+docker-compose restart
+
+# Spezifischen Service neustarten
+docker-compose restart jambonz-api-server
+
+# Logs anzeigen
+docker-compose logs [service-name]
+
+# System stoppen/starten
+docker-compose down
+docker-compose up -d
+```
+
+### 4. **Nächste Konfigurationsschritte**
+1. **Passwort ändern** im Web-Interface
+2. **SIP-Trunk konfigurieren** unter "Carriers"
+3. **Anwendung erstellen** unter "Applications"
+4. **Telefonnummer zuweisen** unter "Phone Numbers"
 
 ---
 

@@ -62,7 +62,7 @@ services:
       - "9022:9022/tcp"
     networks:
       - jambonz-network
-    command: ["drachtio", "--loglevel", "info", "--port", "9022", "--secret", "cymru", "--stdout"]
+    command: ["drachtio", "--loglevel", "info", "--address", "0.0.0.0", "--port", "9022", "--secret", "cymru", "--stdout", "--request-handler", "http://sbc-call-router:4000"]
 
   rtpengine:
     image: drachtio/rtpengine:latest
@@ -74,7 +74,7 @@ services:
     cap_add:
       - NET_ADMIN
       - SYS_NICE
-    command: rtpengine --interface=127.0.0.1 --listen-ng=0.0.0.0:22222
+    command: rtpengine --interface=127.0.0.1 --listen-ng=0.0.0.0:22222 --foreground --log-stderr --http-port=0
 
   jambonz-api-server:
     image: jambonz-api-fixed
@@ -96,8 +96,10 @@ services:
       JWT_SECRET: "jambonzR0ckjambonzR0ckjambonzR0ckjamb"
       JAMBONES_TIME_SERIES_HOST: "127.0.0.1"
       HTTP_PORT: 3000
-      CORS_ORIGIN: "http://89.117.55.125:3001"
+      CORS_ORIGIN: "http://89.117.55.125:3001,http://localhost:3001"
       CORS_CREDENTIALS: "true"
+      CORS_METHODS: "GET,POST,PUT,DELETE,OPTIONS"
+      CORS_HEADERS: "Content-Type,Authorization,X-Requested-With"
     ports:
       - "3005:3000"
     depends_on:
@@ -107,14 +109,15 @@ services:
       - jambonz-network
 
   jambonz-webapp:
-    image: ghcr.io/jambonz/webapp:latest
+    build:
+      context: .
+      dockerfile: Dockerfile-webapp-fix
+      args:
+        REACT_APP_API_BASE_URL: http://89.117.55.125:3005/v1
     restart: always
     environment:
       REACT_APP_API_BASE_URL: http://89.117.55.125:3005/v1
       HTTP_PORT: 3000
-    volumes:
-      - ./webapp-entrypoint.sh:/webapp-entrypoint.sh:ro
-    entrypoint: ["/webapp-entrypoint.sh"]
     ports:
       - "3001:3000"
     depends_on:
@@ -144,7 +147,7 @@ services:
     restart: always
     environment:
       NODE_ENV: production
-      HTTP_PORT: 4000
+      HTTP_PORT: 4001
       JAMBONES_LOGLEVEL: info
       DRACHTIO_HOST: drachtio
       DRACHTIO_PORT: 9022
@@ -159,7 +162,7 @@ services:
       JAMBONES_TIME_SERIES_HOST: "127.0.0.1"
       JAMBONES_SBCS: "0.0.0.0/0"
     ports:
-      - "4001:4000"
+      - "4001:4001"
     depends_on:
       - drachtio
       - mysql
@@ -172,6 +175,7 @@ services:
     restart: always
     environment:
       NODE_ENV: production
+      HTTP_PORT: 4003
       JAMBONES_LOGLEVEL: info
       DRACHTIO_HOST: drachtio
       DRACHTIO_PORT: 9022
@@ -202,6 +206,7 @@ services:
     restart: always
     environment:
       NODE_ENV: production
+      HTTP_PORT: 4002
       JAMBONES_LOGLEVEL: info
       DRACHTIO_HOST: drachtio
       DRACHTIO_PORT: 9022

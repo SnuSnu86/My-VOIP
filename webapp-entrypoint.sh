@@ -1,17 +1,16 @@
 #!/bin/sh
 
-# Ersetze die API-URL in der gebauten React-App
-# Dies ist ein Workaround, da React-Umgebungsvariablen zur Build-Zeit eingebettet werden
+# Jambonz Web-Interface Startup Script
+echo "🚀 Starte Jambonz Web-Interface..."
+echo "📡 API Base URL: ${REACT_APP_API_BASE_URL}"
 
-echo "Fixing API URL in webapp..."
-
-# Finde und ersetze die API-URL in den JavaScript-Dateien UND der HTML-Datei
-find /opt/app/dist -name "*.js" -type f -exec sed -i 's|http://[^/]*:3000/v1|http://89.117.55.125:3005/v1|g' {} \;
-find /opt/app/dist -name "*.js" -type f -exec sed -i 's|http://localhost:3000/v1|http://89.117.55.125:3005/v1|g' {} \;
-# WICHTIG: Auch die HTML-Datei korrigieren!
+# Patche die API-URL in HTML und JavaScript-Dateien zur Laufzeit
+echo "🔧 Patche API-URLs in kompilierten Dateien..."
 sed -i 's|http://89.117.55.125:3000/v1|http://89.117.55.125:3005/v1|g' /opt/app/dist/index.html
+find /opt/app/dist -name "*.js" -type f -exec sed -i 's|http://89.117.55.125:3000/v1|http://89.117.55.125:3005/v1|g' {} \;
 
-echo "API URL fixed. Starting webapp..."
+echo "✅ API-URLs gepatcht"
+echo "🌐 Starte Web-Interface auf Port 3000"
 
-# Starte den ursprünglichen Entrypoint
+# Führe das ursprüngliche Entrypoint aus
 exec /entrypoint.sh "$@" 
