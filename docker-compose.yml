@@ -62,19 +62,16 @@ services:
       - "9022:9022/tcp"
     networks:
       - jambonz-network
-    command: ["drachtio", "--loglevel", "info", "--address", "0.0.0.0", "--port", "9022", "--secret", "cymru", "--stdout", "--request-handler", "http://sbc-call-router:4000"]
+    command: ["drachtio", "--loglevel", "info", "--address", "0.0.0.0", "--port", "9022", "--secret", "cymru", "--stdout", "--contact", "sip:*:5060;transport=udp,tcp", "--external-ip", "${PUBLIC_IP}", "--request-handler", "http://sbc-call-router:4000"]
 
   rtpengine:
     image: drachtio/rtpengine:latest
     restart: always
-    networks:
-      - jambonz-network
-    ports:
-      - "22222:22222/udp"
+    network_mode: host
     cap_add:
       - NET_ADMIN
       - SYS_NICE
-    command: rtpengine --interface=127.0.0.1 --listen-ng=0.0.0.0:22222 --foreground --log-stderr --http-port=0
+    command: /usr/local/bin/rtpengine --interface=${PUBLIC_IP} --listen-ng=0.0.0.0:22222 --foreground --log-stderr --port-min=23000 --port-max=32768
 
   jambonz-api-server:
     image: jambonz-api-fixed
@@ -96,12 +93,12 @@ services:
       JWT_SECRET: "jambonzR0ckjambonzR0ckjambonzR0ckjamb"
       JAMBONES_TIME_SERIES_HOST: "127.0.0.1"
       HTTP_PORT: 3000
-      CORS_ORIGIN: "http://89.117.55.125:3001,http://localhost:3001"
+      CORS_ORIGIN: "http://${PUBLIC_IP}:${WEBAPP_PORT},http://localhost:${WEBAPP_PORT},http://${PUBLIC_IP}:8080"
       CORS_CREDENTIALS: "true"
       CORS_METHODS: "GET,POST,PUT,DELETE,OPTIONS"
       CORS_HEADERS: "Content-Type,Authorization,X-Requested-With"
     ports:
-      - "3005:3000"
+      - "${API_PORT}:3000"
     depends_on:
       - mysql
       - redis
@@ -113,13 +110,13 @@ services:
       context: .
       dockerfile: Dockerfile-webapp-fix
       args:
-        REACT_APP_API_BASE_URL: http://89.117.55.125:3005/v1
+        REACT_APP_API_BASE_URL: http://${PUBLIC_IP}:${API_PORT}/v1
     restart: always
     environment:
-      REACT_APP_API_BASE_URL: http://89.117.55.125:3005/v1
+      REACT_APP_API_BASE_URL: http://${PUBLIC_IP}:${API_PORT}/v1
       HTTP_PORT: 3000
     ports:
-      - "3001:3000"
+      - "${WEBAPP_PORT}:3000"
     depends_on:
       - jambonz-api-server
     networks:
@@ -180,7 +177,7 @@ services:
       DRACHTIO_HOST: drachtio
       DRACHTIO_PORT: 9022
       DRACHTIO_SECRET: cymru
-      JAMBONES_RTPENGINES: rtpengine:22222
+      JAMBONES_RTPENGINES: 172.28.0.1:22222
       JAMBONES_MYSQL_HOST: mysql
       JAMBONES_MYSQL_USER: admin
       JAMBONES_MYSQL_PASSWORD: JambonzR0ck$
@@ -211,7 +208,7 @@ services:
       DRACHTIO_HOST: drachtio
       DRACHTIO_PORT: 9022
       DRACHTIO_SECRET: cymru
-      JAMBONES_RTPENGINES: rtpengine:22222
+      JAMBONES_RTPENGINES: 172.28.0.1:22222
       JAMBONES_MYSQL_HOST: mysql
       JAMBONES_MYSQL_USER: admin
       JAMBONES_MYSQL_PASSWORD: JambonzR0ck$
@@ -236,6 +233,9 @@ services:
 networks:
   jambonz-network:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
 
 volumes:
   mysql-data:
