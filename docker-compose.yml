@@ -114,6 +114,8 @@ services:
     restart: always
     environment:
       REACT_APP_API_BASE_URL: http://${PUBLIC_IP}:${API_PORT}/v1
+      PUBLIC_IP: ${PUBLIC_IP}
+      API_PORT: ${API_PORT}
       HTTP_PORT: 3000
     ports:
       - "${WEBAPP_PORT}:3000"

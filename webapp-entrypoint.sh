@@ -1,5 +1,10 @@
 #!/bin/sh
 
+PUBLIC_IP="${PUBLIC_IP:-89.117.55.125}"
+API_PORT="${API_PORT:-3005}"
+REACT_APP_API_BASE_URL="${REACT_APP_API_BASE_URL:-http://${PUBLIC_IP}:${API_PORT}/v1}"
+export REACT_APP_API_BASE_URL
+
 echo "🚀 Starte Jambonz Web-Interface..."
 echo "📡 API Base URL: ${REACT_APP_API_BASE_URL}"
 
